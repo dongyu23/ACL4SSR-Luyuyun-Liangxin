@@ -1,4 +1,4 @@
-# ACL4SSR-Luyuyun 配置文件
+# ACL4SSR-Luyuyun-Liangxin 配置文件
 
 这是一个基于 [ACL4SSR](https://github.com/ACL4SSR/ACL4SSR) 的自定义配置文件（`luyuyun.ini`），专为 Clash 订阅转换设计。
 
@@ -52,7 +52,11 @@
 此配置文件主要配合支持 ACL4SSR 规则的**订阅转换**服务使用（如各类在线订阅转换网站或本地搭建的转换后端）。
 
 1.  **获取配置文件地址**：
-    将本项目中的 `luyuyun.ini` 文件内容托管到网络上（如 GitHub Raw 链接），或者直接使用本文件的 Raw 地址。
+    将本项目中的 `luyuyun.ini` 文件内容托管到网络上（如 GitHub Raw 链接），或者直接使用本仓库的 Raw 地址：
+
+    ```
+    https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/luyuyun.ini
+    ```
     
 2.  **进行订阅转换**：
     *   打开订阅转换工具（如 Subconverter）。
