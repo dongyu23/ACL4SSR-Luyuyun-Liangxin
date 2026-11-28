@@ -1,6 +1,6 @@
 # ACL4SSR-Luyuyun-Liangxin 配置文件
 
-这是一个基于 [ACL4SSR](https://github.com/ACL4SSR/ACL4SSR) 的自定义配置文件（`luyuyun.ini`），专为 Clash 订阅转换设计。
+这是一个基于 [ACL4SSR](https://github.com/ACL4SSR/ACL4SSR) 的自定义配置文件（`luyuyun.ini`），专为 Clash 订阅转换设计；同时提供与之对应的 Surge 适配版 `surge/luyuyun.dconf`。
 
 ## 📖 项目介绍
 
@@ -48,6 +48,9 @@
     *   集成 ACL4SSR 维护的去广告 (`🛑 广告拦截`)、应用净化 (`🍃 应用净化`) 规则。
     *   微软、苹果、谷歌、Steam 等服务的直连或代理规则。
     *   国内外媒体智能分流。
+*   **Surge 适配（`surge/luyuyun.dconf`）**：
+    *   以 Surge「关联配置 / 分离配置段」的形式提供同一套策略组与分流规则，双机场、地区-机场分组、Emby 隔离、AI 分流等逻辑与 Clash 版一致。
+    *   通过两个「资源池」策略组（`鹿语云` / `良心云`）区分机场，不依赖节点名是否含 `|`。
 
 ## 🛠 使用方法
 
@@ -71,9 +74,39 @@
 
 > 💡 如需使用 `🐙 GitHub` 组的链式中转能力，需在本地 OpenClash 覆写中自定义 `中转优选` / `中转出口` 两个策略组。
 
+### 🍎 Surge 使用方法（关联配置）
+
+> ⚠️ Surge 的「模块」（`.sgmodule`）**不能定义策略组**（模块里的规则只能指向配置中已有的策略组），而这份模板的主体正是 60 多个策略组。
+> 因此 Surge 版不是模块，而是 **关联配置（分离配置段）**：策略组和规则放在 `surge/luyuyun.dconf` 里，由你的 Surge 配置引用；
+> 机场订阅则通过两个「资源池」策略组挂载。
+
+1.  **新建一个 Surge 配置**，粘贴以下内容，并把两个订阅链接换成自己的（填机场提供的 Surge 订阅即可，完整的 Surge 配置或纯节点列表都可以）：
+
+    ```
+    [General]
+    proxy-test-url = http://www.gstatic.com/generate_204
+
+    [Proxy Group]
+    鹿语云 = select, policy-path=https://【鹿语云 Surge 订阅链接】, hidden=true
+    良心云 = select, policy-path=https://【良心云 Surge 订阅链接】, hidden=true
+    #!include https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
+
+    [Rule]
+    #!include https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
+    ```
+
+    其中 `proxy-test-url` 用于和 ini 的测速地址保持一致，可按需修改或删除。
+
+2.  **重载配置**，即可看到 `🚀 节点选择`、`💬 Gemini`、`🇭🇰 香港-鹿语云` 等全部分组；策略组和规则随本仓库更新。
+
+> 💡 **版本要求**：上例把订阅行和 `#!include` 写在同一段，需要 **iOS 5.22 / Mac 6.9 及以上**；其中 `#!include` 直接引用 URL，手册标注的是 **Mac 6.0 及以上**。
+> iOS 上如果无法直接引用 URL，改为引用本地文件：把 `surge/luyuyun.dconf` 的内容保存为配置目录下的同名文件，再把上面两处 `#!include` 改成 `#!include luyuyun.dconf`。
+> 更早的版本不用 `#!include`：直接把 `luyuyun.dconf` 的全文粘进配置，并在 `[Proxy Group]` 段开头补上那两行资源池（更新规则需重新粘贴）。
+
 ## 📂 文件说明
 
 *   `luyuyun.ini`: 核心配置文件，包含规则集（Rulesets）定义和代理组（Proxy Groups）策略。
+*   `surge/luyuyun.dconf`: Surge 适配版，包含与 ini 对应的 `[Proxy Group]` 和 `[Rule]` 两个分离配置段，需在 Surge 配置中通过 `#!include` 引用（见上方「Surge 使用方法」）。
 
 ## 📝 注意事项
 
@@ -83,6 +116,16 @@
     *   Emby 节点名需含 `emby` 关键字；TikTok 需要名称中含"家宽"的节点。
 *   Emby 策略组使用 `select` 手动选择模式，默认 DIRECT，可选日本、韩国及正则匹配的 Emby / 香港节点。
 *   如订阅中只有鹿语云（或只有良心云）的节点，对应缺失的"地区-机场"分组会为空，属正常现象，不影响其他分组使用。
+*   **Surge 版使用前提**：
+    *   配置里必须先定义名为 `鹿语云`、`良心云` 的两个资源池策略组，**名称不要改**（`luyuyun.dconf` 里所有分组的节点都取自这两个组）。
+    *   只有一家机场时，两个资源池都填同一个订阅链接即可，不影响使用。
+    *   两家节点重名时，后导入的同名节点会被忽略，可给资源池加上 `external-policy-name-prefix=[鹿语云]` 这类前缀加以区分。
+    *   需要 iOS 5.22 / Mac 6.9 及以上（见上方「Surge 使用方法」的版本要求）。
+*   **Surge 版与 ini 的差异**：
+    *   `🐙 GitHub` 分组不含「中转优选 / 中转出口」（它们是 OpenClash 覆写里自定义的，Surge 版未定义）；需要链式代理请参考 [Surge 官方指引 · 用例 #3](https://kb.nssurge.com/surge-knowledge-base/zh/guidelines/proxy-provider)。
+    *   测速地址由 `[General]` 的 `proxy-test-url` 决定（策略组上的 `url=` 参数新版 Surge 已忽略，故未保留），上方示例已设为与 ini 相同的地址。
+    *   规则集里少量 `URL-REGEX` / `PROCESS-NAME` 规则（如 `Download.list`、`ProxyMedia.list`）在 Surge 上会生效，而 Clash 通常忽略它们。
+    *   自动测速分组关闭了"优选节点变化"通知（`no-alert=true`）；带 REJECT 兜底的分组开启了 `evaluate-before-use=true`，避免首次使用时测试未完成先命中 REJECT。
 
 ## ⚠️ 免责声明
 

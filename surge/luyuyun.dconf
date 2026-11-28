@@ -1,0 +1,194 @@
+# ACL4SSR-Luyuyun · Surge 分离配置段（与 luyuyun.ini 功能对应）
+#
+# 本文件只含 [Proxy Group] 和 [Rule] 两段，不能直接当配置使用：
+# 需在你自己的 Surge 配置里用 include 语句引用这两个段，完整示例见 README「Surge 使用方法」。
+#
+# 为什么不是 .sgmodule 模块：Surge 模块不能定义策略组（模块规则只能指向配置里已有的策略组），
+# 而这份模板的主体正是这 60 多个策略组，所以 Surge 版以「关联配置 / 分离配置段」的形式提供。
+#
+# 使用前提：你的配置里要先定义两个名为「鹿语云」「良心云」的资源池策略组，订阅链接换成自己的：
+#
+#   [Proxy Group]
+#   鹿语云 = select, policy-path=鹿语云的 Surge 订阅链接, hidden=true
+#   良心云 = select, policy-path=良心云的 Surge 订阅链接, hidden=true
+#
+# 只有一家机场时，两个资源池填同一个订阅链接即可。
+# 测速地址与 ini 保持一致需在 [General] 配置：proxy-test-url = http://www.gstatic.com/generate_204（ini 里测速间隔 300 秒，已逐组保留）
+#
+# 版本要求：iOS 5.22.0 / Mac 6.9.0 及以上（README 示例把订阅行和 include 语句写在同一段，手册称为
+# Mixed Content and Includes）；include-other-group、policy-regex-filter 本身自 iOS 4.12.0 / Mac 4.5.0 起可用。
+#
+# 与 ini 的差异：
+#   - 机场归属改由资源池区分（ini 靠节点名是否含「|」判断），地区-机场分组不再依赖节点命名；
+#   - 🐙 GitHub 分组不含「中转优选 / 中转出口」：这两个组是 OpenClash 覆写里自定义的，本文件未定义。
+#     Surge 的链式代理见 https://kb.nssurge.com/surge-knowledge-base/zh/guidelines/proxy-provider 用例 #3；
+#   - url-test 分组加了 no-alert=true（Surge 在优选节点变化时会弹通知，Clash 没有这个行为）；
+#     带 REJECT 兜底的分组另加 evaluate-before-use=true，避免首次使用时测试未完成先命中 REJECT；
+#   - 测速地址不写在策略组上（新版 Surge 已忽略策略组上的 url= 参数），改由 [General] 的 proxy-test-url 决定。
+
+
+[Proxy Group]
+
+# --- 代理组设置 ---
+# Trae 专属代理组
+🤖 Trae智能 = select, 🚀 节点选择, ♻️ 自动选择, 🇭🇰 香港节点, 🇸🇬 狮城节点, 🇯🇵 日本节点, 🇺🇲 美国节点, 💬 OpenAI, 🚀 手动切换, DIRECT
+
+# Emby 专属代理组
+🎬 Emby资源 = select, DIRECT, 🇯🇵 日本节点, 🇰🇷 韩国节点, include-other-group="鹿语云, 良心云", policy-regex-filter=.*(Emby|emby|EMBY|香港|港|HK|hk|Hong Kong|HongKong|hongkong).*
+
+# 核心总分组
+🚀 节点选择 = select, ♻️ 自动选择, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇸🇬 狮城节点, 🇯🇵 日本节点, 🇺🇲 美国节点, 🇰🇷 韩国节点, 🇲🇾 马来西亚节点, 🇮🇩 印尼节点, 🇻🇳 越南节点, 🇹🇭 泰国节点, 🇮🇳 印度节点, 🇦🇺 澳洲节点, 🇬🇧 英国节点, 🇩🇪 德国节点, 🇮🇹 意大利节点, 🇨🇱 智利节点, 🔐 防失联节点, 🚀 手动切换, DIRECT
+🚀 手动切换 = select, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*
+♻️ 自动选择 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*, interval=300, tolerance=50, no-alert=true
+🧪 节点测速 = select, REJECT, include-other-group=良心云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*
+
+# AI 分组
+💬 Gemini = select, 🚀 节点选择, ♻️ 自动选择, 🇸🇬 狮城节点, 🇸🇬 狮城-鹿语云, 🇸🇬 狮城-良心云, 🇭🇰 香港节点, 🇭🇰 香港-鹿语云, 🇭🇰 香港-良心云, 🇯🇵 日本节点, 🇯🇵 日本-鹿语云, 🇯🇵 日本-良心云, 🇺🇲 美国节点, 🇺🇲 美国-鹿语云, 🇺🇲 美国-良心云, 🇨🇳 台湾节点, 🇨🇳 台湾-鹿语云, 🇨🇳 台湾-良心云, 🇰🇷 韩国节点, 🇰🇷 韩国-鹿语云, 🇰🇷 韩国-良心云, 🚀 手动切换
+💬 OpenAI = select, 🚀 节点选择, ♻️ 自动选择, 🇸🇬 狮城节点, 🇸🇬 狮城-鹿语云, 🇸🇬 狮城-良心云, 🇭🇰 香港节点, 🇭🇰 香港-鹿语云, 🇭🇰 香港-良心云, 🇯🇵 日本节点, 🇯🇵 日本-鹿语云, 🇯🇵 日本-良心云, 🇺🇲 美国节点, 🇺🇲 美国-鹿语云, 🇺🇲 美国-良心云, 🇨🇳 台湾节点, 🇨🇳 台湾-鹿语云, 🇨🇳 台湾-良心云, 🇰🇷 韩国节点, 🇰🇷 韩国-鹿语云, 🇰🇷 韩国-良心云, 🇬🇧 英国节点, 🇬🇧 英国-鹿语云, 🇬🇧 英国-良心云, 🇩🇪 德国节点, 🔐 防失联节点, 🚀 手动切换
+💬 Claude = select, 🚀 节点选择, ♻️ 自动选择, 🇺🇲 美国节点, 🇺🇲 美国-鹿语云, 🇺🇲 美国-良心云, 🇯🇵 日本节点, 🇯🇵 日本-鹿语云, 🇯🇵 日本-良心云, 🇸🇬 狮城节点, 🇸🇬 狮城-鹿语云, 🇸🇬 狮城-良心云, 🇭🇰 香港节点, 🇭🇰 香港-鹿语云, 🇭🇰 香港-良心云, 🇬🇧 英国节点, 🇬🇧 英国-鹿语云, 🇬🇧 英国-良心云, 🇩🇪 德国节点, 🔐 防失联节点, 🚀 手动切换
+
+# GitHub 专属代理组（ini 里的「中转优选 / 中转出口」是 OpenClash 覆写自定义的，此处未包含）
+🐙 GitHub = select, 🚀 节点选择, ♻️ 自动选择, 🚀 手动切换
+
+# 功能分组
+🔍 IP检测 = select, 🚀 节点选择, ♻️ 自动选择, DIRECT
+pikpak = select, 🚀 节点选择, ♻️ 自动选择, 🇸🇬 狮城节点, 🇸🇬 狮城-鹿语云, 🇸🇬 狮城-良心云, 🇭🇰 香港节点, 🇭🇰 香港-鹿语云, 🇭🇰 香港-良心云, 🇨🇳 台湾节点, 🇨🇳 台湾-鹿语云, 🇨🇳 台湾-良心云, 🇯🇵 日本节点, 🇯🇵 日本-鹿语云, 🇯🇵 日本-良心云, 🇺🇲 美国节点, 🇺🇲 美国-鹿语云, 🇺🇲 美国-良心云, 🇰🇷 韩国节点, 🇰🇷 韩国-鹿语云, 🇰🇷 韩国-良心云, 🔐 防失联节点, 🚀 手动切换, DIRECT
+📲 电报消息 = select, 🚀 节点选择, ♻️ 自动选择, 🇸🇬 狮城节点, 🇸🇬 狮城-鹿语云, 🇸🇬 狮城-良心云, 🇭🇰 香港节点, 🇭🇰 香港-鹿语云, 🇭🇰 香港-良心云, 🇨🇳 台湾节点, 🇨🇳 台湾-鹿语云, 🇨🇳 台湾-良心云, 🇯🇵 日本节点, 🇯🇵 日本-鹿语云, 🇯🇵 日本-良心云, 🇺🇲 美国节点, 🇺🇲 美国-鹿语云, 🇺🇲 美国-良心云, 🇰🇷 韩国节点, 🇰🇷 韩国-鹿语云, 🇰🇷 韩国-良心云, 🔐 防失联节点, 🚀 手动切换, DIRECT
+📹 TikTok = select, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY))(?=.*(台|新北|彰化|TW|Taiwan|新加坡|坡|狮城|SG|Singapore|马来西亚|Malaysia|MY|印尼|Indonesia|ID|越南|Vietnam|VN|泰国|Thailand|TH|美|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|US|United States))(?=.*家宽).*
+📹 油管视频 = select, 🚀 节点选择, ♻️ 自动选择, 🇸🇬 狮城节点, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇯🇵 日本节点, 🇺🇲 美国节点, 🇰🇷 韩国节点, 🇲🇾 马来西亚节点, 🇹🇭 泰国节点, 🚀 手动切换
+🎥 奈飞视频 = select, 🎥 奈飞节点, 🚀 节点选择, ♻️ 自动选择, 🇸🇬 狮城节点, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇯🇵 日本节点, 🇺🇲 美国节点, 🇰🇷 韩国节点, 🇬🇧 英国节点, 🇩🇪 德国节点, 🚀 手动切换
+🎥 迪士尼 = select, 🚀 节点选择, ♻️ 自动选择, 🇺🇲 美国节点, 🇸🇬 狮城节点, 🇭🇰 香港节点, 🇯🇵 日本节点, 🇬🇧 英国节点, 🚀 手动切换
+📺 哔哩哔哩 = select, 🎯 全球直连, 🇨🇳 台湾节点, 🇭🇰 香港节点
+🌍 国外媒体 = select, 🚀 节点选择, ♻️ 自动选择, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇸🇬 狮城节点, 🇯🇵 日本节点, 🇺🇲 美国节点, 🇰🇷 韩国节点, 🇲🇾 马来西亚节点, 🇮🇩 印尼节点, 🇻🇳 越南节点, 🇹🇭 泰国节点, 🇮🇳 印度节点, 🇦🇺 澳洲节点, 🇬🇧 英国节点, 🇩🇪 德国节点, 🇮🇹 意大利节点, 🇨🇱 智利节点, 🚀 手动切换
+🌏 国内媒体 = select, DIRECT, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇸🇬 狮城节点, 🇯🇵 日本节点, 🚀 手动切换
+📢 谷歌FCM = select, DIRECT, 🚀 节点选择, 🇺🇲 美国节点, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇸🇬 狮城节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🔐 防失联节点, 🚀 手动切换
+Ⓜ️ 微软Bing = select, DIRECT, 🚀 节点选择, 🇺🇲 美国节点, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇸🇬 狮城节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇬🇧 英国节点, 🇩🇪 德国节点, 🚀 手动切换
+Ⓜ️ 微软服务 = select, DIRECT, 🚀 节点选择, 🇺🇲 美国节点, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇸🇬 狮城节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇬🇧 英国节点, 🇩🇪 德国节点, 🚀 手动切换
+🍎 苹果服务 = select, DIRECT, 🚀 节点选择, 🇺🇲 美国节点, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇸🇬 狮城节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇦🇺 澳洲节点, 🚀 手动切换
+🎮 游戏平台 = select, DIRECT, 🚀 节点选择, 🇭🇰 香港节点, 🇨🇳 台湾节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 狮城节点, 🇺🇲 美国节点, 🚀 手动切换
+🎶 网易音乐 = select, DIRECT, 🚀 节点选择, ♻️ 自动选择, include-other-group="鹿语云, 良心云", policy-regex-filter=(网易|音乐|解锁|Music|NetEase)
+🎯 全球直连 = select, DIRECT, 🚀 节点选择, ♻️ 自动选择
+🛑 广告拦截 = select, REJECT, DIRECT
+🍃 应用净化 = select, REJECT, DIRECT
+🐟 漏网之鱼 = select, 🚀 节点选择, ♻️ 自动选择, DIRECT, 🇭🇰 香港节点, 🇭🇰 香港-鹿语云, 🇭🇰 香港-良心云, 🇨🇳 台湾节点, 🇨🇳 台湾-鹿语云, 🇨🇳 台湾-良心云, 🇸🇬 狮城节点, 🇸🇬 狮城-鹿语云, 🇸🇬 狮城-良心云, 🇯🇵 日本节点, 🇯🇵 日本-鹿语云, 🇯🇵 日本-良心云, 🇺🇲 美国节点, 🇺🇲 美国-鹿语云, 🇺🇲 美国-良心云, 🇰🇷 韩国节点, 🇰🇷 韩国-鹿语云, 🇰🇷 韩国-良心云, 🇲🇾 马来西亚节点, 🇮🇩 印尼节点, 🇻🇳 越南节点, 🇹🇭 泰国节点, 🇮🇳 印度节点, 🇦🇺 澳洲节点, 🇬🇧 英国节点, 🇬🇧 英国-鹿语云, 🇬🇧 英国-良心云, 🇩🇪 德国节点, 🇮🇹 意大利节点, 🇨🇱 智利节点, 🔐 防失联节点, 🚀 手动切换
+
+# 地区分组 (排除 Emby)
+🇭🇰 香港节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(港|HK|hk|Hong Kong|HongKong|hongkong), interval=300, tolerance=50, no-alert=true
+🇯🇵 日本节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(日本|川日|东京|大阪|泉日|埼玉|沪日|深日|JP|Japan), interval=300, tolerance=50, no-alert=true
+🇺🇲 美国节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(美|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|US|United States|USA), interval=300, tolerance=150, no-alert=true
+🇨🇳 台湾节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(台|新北|彰化|TW|Taiwan), interval=300, tolerance=50, no-alert=true
+🇸🇬 狮城节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(新加坡|坡|狮城|SG|Singapore), interval=300, tolerance=50, no-alert=true
+🇰🇷 韩国节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(KR|Korea|KOR|South Korea|首尔|韩|韓), interval=300, tolerance=50, no-alert=true
+🇲🇾 马来西亚节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(Malaysia|MY|马来西亚), interval=300, tolerance=50, no-alert=true
+🇮🇩 印尼节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(Indonesia|ID|印尼), interval=300, tolerance=50, no-alert=true
+🇻🇳 越南节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(Vietnam|VN|越南), interval=300, tolerance=50, no-alert=true
+🇹🇭 泰国节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(Thailand|TH|泰国), interval=300, tolerance=50, no-alert=true
+🇮🇳 印度节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(India|IN|印度), interval=300, tolerance=80, no-alert=true
+🇦🇺 澳洲节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(Australia|AU|澳大利亚|澳洲|悉尼|墨尔本), interval=300, tolerance=80, no-alert=true
+🇬🇧 英国节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(United Kingdom|UK|Britain|England|英国|伦敦), interval=300, tolerance=120, no-alert=true
+🇩🇪 德国节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(Germany|DE|德国|法兰克福), interval=300, tolerance=120, no-alert=true
+🇮🇹 意大利节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(Italy|IT|意大利|米兰|罗马), interval=300, tolerance=120, no-alert=true
+🇨🇱 智利节点 = url-test, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(Chile|CL|智利|圣地亚哥), interval=300, tolerance=180, no-alert=true
+
+# 地区-机场一键分组（组内自动选择该机场在对应地区的最快节点）
+🇭🇰 香港-鹿语云 = url-test, REJECT, include-other-group=鹿语云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(港|HK|hk|Hong Kong|HongKong|hongkong), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇭🇰 香港-良心云 = url-test, REJECT, include-other-group=良心云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(港|HK|hk|Hong Kong|HongKong|hongkong), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇯🇵 日本-鹿语云 = url-test, REJECT, include-other-group=鹿语云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(日本|川日|东京|大阪|泉日|埼玉|沪日|深日|JP|Japan), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇯🇵 日本-良心云 = url-test, REJECT, include-other-group=良心云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(日本|川日|东京|大阪|泉日|埼玉|沪日|深日|JP|Japan), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇺🇲 美国-鹿语云 = url-test, REJECT, include-other-group=鹿语云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(美|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|US|United States|USA), interval=300, tolerance=150, no-alert=true, evaluate-before-use=true
+🇺🇲 美国-良心云 = url-test, REJECT, include-other-group=良心云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(美|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|US|United States|USA), interval=300, tolerance=150, no-alert=true, evaluate-before-use=true
+🇨🇳 台湾-鹿语云 = url-test, REJECT, include-other-group=鹿语云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(台|新北|彰化|TW|Taiwan), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇨🇳 台湾-良心云 = url-test, REJECT, include-other-group=良心云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(台|新北|彰化|TW|Taiwan), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇸🇬 狮城-鹿语云 = url-test, REJECT, include-other-group=鹿语云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(新加坡|坡|狮城|SG|Singapore), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇸🇬 狮城-良心云 = url-test, REJECT, include-other-group=良心云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(新加坡|坡|狮城|SG|Singapore), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇰🇷 韩国-鹿语云 = url-test, REJECT, include-other-group=鹿语云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(KR|Korea|KOR|South Korea|首尔|韩|韓), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇰🇷 韩国-良心云 = url-test, REJECT, include-other-group=良心云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(KR|Korea|KOR|South Korea|首尔|韩|韓), interval=300, tolerance=50, no-alert=true, evaluate-before-use=true
+🇬🇧 英国-鹿语云 = url-test, REJECT, include-other-group=鹿语云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(United Kingdom|UK|Britain|England|英国|伦敦), interval=300, tolerance=120, no-alert=true, evaluate-before-use=true
+🇬🇧 英国-良心云 = url-test, REJECT, include-other-group=良心云, policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(United Kingdom|UK|Britain|England|英国|伦敦), interval=300, tolerance=120, no-alert=true, evaluate-before-use=true
+🔐 防失联节点 = select, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?=.*(防失联)).*
+🎥 奈飞节点 = select, include-other-group="鹿语云, 良心云", policy-regex-filter=^(?!.*(Emby|emby|EMBY)).*(NF|奈飞|解锁|Netflix|NETFLIX|Media)
+
+[Rule]
+
+#不要随意改变关键字，否则会导致出错
+# --- 规则保持最高优先级 ---
+DOMAIN,speed.cloudflare.com,🧪 节点测速
+DOMAIN-SUFFIX,trae.ai,🤖 Trae智能
+DOMAIN-SUFFIX,tv.luyuyun.com,🎬 Emby资源
+DOMAIN-KEYWORD,emby,🎬 Emby资源
+DOMAIN-SUFFIX,stream-1.sadchicktv.com,🎬 Emby资源
+
+# --- AI 平台拆分规则 ---
+# Gemini 网页对话走 geminiweb-pa 的 WebChannel 长连接, Gemini.list(blackmatrix7 2025-06)没收录;
+# signaler-pa 是它的推送通道, waa-pa 是 BotGuard 校验。三者须与页面同出口, 否则掉进 GFWlist
+# 兜底换了 IP, 发消息直接"出了点问题"(2026-10-17 实测)
+DOMAIN,geminiweb-pa.clients6.google.com,💬 Gemini
+DOMAIN,signaler-pa.clients6.google.com,💬 Gemini
+DOMAIN,waa-pa.clients6.google.com,💬 Gemini
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Gemini.list,💬 Gemini
+DOMAIN-SUFFIX,codex.openai.com,💬 OpenAI
+DOMAIN-SUFFIX,oaistatic.com,💬 OpenAI
+DOMAIN-SUFFIX,oaiusercontent.com,💬 OpenAI
+DOMAIN-SUFFIX,claude.ai,💬 Claude
+DOMAIN-SUFFIX,claude.com,💬 Claude
+DOMAIN-SUFFIX,anthropic.com,💬 Claude
+DOMAIN-SUFFIX,claudeusercontent.com,💬 Claude
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/OpenAi.list,💬 OpenAI
+
+# --- GitHub 专用规则 ---
+DOMAIN,github.com,🐙 GitHub
+DOMAIN-SUFFIX,github.com,🐙 GitHub
+DOMAIN-SUFFIX,githubusercontent.com,🐙 GitHub
+DOMAIN-SUFFIX,githubassets.com,🐙 GitHub
+DOMAIN-SUFFIX,github.io,🐙 GitHub
+DOMAIN-SUFFIX,githubapp.com,🐙 GitHub
+DOMAIN-SUFFIX,github.dev,🐙 GitHub
+DOMAIN-SUFFIX,github.blog,🐙 GitHub
+DOMAIN-SUFFIX,githubstatus.com,🐙 GitHub
+DOMAIN-SUFFIX,ghcr.io,🐙 GitHub
+
+# --- IP 检测规则 ---
+DOMAIN-SUFFIX,ipinfo.io,🔍 IP检测
+DOMAIN-SUFFIX,ip.sb,🔍 IP检测
+DOMAIN-SUFFIX,ipify.org,🔍 IP检测
+DOMAIN-SUFFIX,ping0.cc,🔍 IP检测
+DOMAIN-SUFFIX,scamalytics.com,🔍 IP检测
+DOMAIN-SUFFIX,ipqualityscore.com,🔍 IP检测
+DOMAIN-SUFFIX,browserleaks.com,🔍 IP检测
+DOMAIN-SUFFIX,ipleak.net,🔍 IP检测
+DOMAIN-SUFFIX,whoer.net,🔍 IP检测
+
+# --- 标准规则集 ---
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/LocalAreaNetwork.list,🎯 全球直连
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list,🎯 全球直连
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list,🛑 广告拦截
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list,🍃 应用净化
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/GoogleFCM.list,📢 谷歌FCM
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list,🎯 全球直连
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list,🎯 全球直连
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Bing.list,Ⓜ️ 微软Bing
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/OneDrive.list,Ⓜ️ 微软服务
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Microsoft.list,Ⓜ️ 微软服务
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Apple.list,🍎 苹果服务
+RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/PikPak/PikPak.list,pikpak
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Telegram.list,📲 电报消息
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/NetEaseMusic.list,🎶 网易音乐
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Epic.list,🎮 游戏平台
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Origin.list,🎮 游戏平台
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Sony.list,🎮 游戏平台
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Steam.list,🎮 游戏平台
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Nintendo.list,🎮 游戏平台
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/TikTok.list,📹 TikTok
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/YouTube.list,📹 油管视频
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Netflix.list,🎥 奈飞视频
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/DisneyPlus.list,🎥 迪士尼
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/BilibiliHMT.list,📺 哔哩哔哩
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Bilibili.list,📺 哔哩哔哩
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaMedia.list,🌏 国内媒体
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyMedia.list,🌍 国外媒体
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyGFWlist.list,🚀 节点选择
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list,🎯 全球直连
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaCompanyIp.list,🎯 全球直连
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Download.list,🎯 全球直连
+GEOIP,CN,🎯 全球直连
+FINAL,🐟 漏网之鱼
