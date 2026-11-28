@@ -67,6 +67,14 @@
     ```
     https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/luyuyun.ini
     ```
+
+    直连访问不了时，可以换用国内镜像（任选其一）。镜像都是第三方服务，并且有缓存 —— 仓库更新后 `ghfast.top` / `ghproxy.net` 约 5 分钟内同步，jsDelivr 最长要 12 小时，所以刚更新的配置请优先用直连：
+
+    ```
+    https://ghfast.top/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/luyuyun.ini
+    https://ghproxy.net/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/luyuyun.ini
+    https://cdn.jsdelivr.net/gh/dongyu23/ACL4SSR-Luyuyun-Liangxin@main/luyuyun.ini
+    ```
     
 2.  **进行订阅转换**：
     *   打开订阅转换工具（如 Subconverter）。
@@ -109,6 +117,14 @@
 > 💡 **版本要求**：上例把订阅行和 `#!include` 写在同一段，需要 **iOS 5.22 / Mac 6.9 及以上**；其中 `#!include` 直接引用 URL，手册标注的是 **Mac 6.0 及以上**。
 > iOS 上如果无法直接引用 URL，改为引用本地文件：把 `surge/luyuyun.dconf` 的内容保存为配置目录下的同名文件，再把上面两处 `#!include` 改成 `#!include luyuyun.dconf`。
 > 更早的版本不用 `#!include`：直接把 `luyuyun.dconf` 的全文粘进配置，并在 `[Proxy Group]` 段开头补上那两行资源池（更新规则需重新粘贴）。
+
+> 🌐 **国内镜像**：`#!include` 的地址访问不了时，把上面两处同时换成下面任意一个（缓存情况同上；jsDelivr 的 `cdn` 也可以换成 `fastly` 或 `gcore`）：
+>
+> ```
+> https://ghfast.top/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
+> https://ghproxy.net/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
+> https://cdn.jsdelivr.net/gh/dongyu23/ACL4SSR-Luyuyun-Liangxin@main/surge/luyuyun.dconf
+> ```
 
 ## 📂 文件说明
 
