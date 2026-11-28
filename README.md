@@ -31,6 +31,11 @@
     *   `💬 Gemini`、`💬 OpenAI`、`💬 Claude` 三组独立，每组内均提供"地区组 + 地区-机场组"细分选项。
     *   **Gemini 特殊规则**：`geminiweb-pa` / `signaler-pa` / `waa-pa` 三个网页对话后端域名被强制纳入 Gemini 组，与页面同出口，避免掉进 GFWlist 兜底换 IP 后发消息直接"出了点问题"（2026-10-17 实测）。
     *   OpenAI 组收录 `codex.openai.com` 等域名；Claude 组收录 `claude.ai`、`claude.com`、`anthropic.com`、`claudeusercontent.com`。
+*   **Apple 智能与中文 Siri 适配**（规则源自 [AppleFlow](https://github.com/Kianuni/AppleFlow)，MIT，v1.0.1）：
+    *   **Siri 强制直连**：`guzzoni` / `siri` / `smoot` 等 5 个语音网关域名直接走 `DIRECT`，不跟随 `🍎 苹果服务`，避免中文 Siri 因走海外代理而报错。
+    *   **`✨ 苹果智能` 专属分组**：Apple Intelligence 区域准入与 PCC 隐私云计算的 13 个域名（`gspe1-ssl.ls.apple.com`、`*.issuer.apple.com`、`*.ropes.apple.com`、`mask*.icloud.com`、`*.app.apple.com`、`apple-relay.*` 等）默认走 `🇺🇲 美国节点`，并排在 `Apple.list` 之前，避免被整组截走直连。
+    *   **补全 AI 域名**：Siri 的 ChatGPT 扩展、高级语音（`*.livekit.cloud`）、视觉智能 Google 识图（`lens.google.com`）等域名并入对应的 `💬` 分组。
+    *   原模块把所有代理规则指向同一个策略组，这里按本项目习惯拆到了对应分组；Clash 与 Surge 版均已内置，**无需再安装 AppleFlow 模块**。
 *   **GitHub 链式加速**：
     *   `🐙 GitHub` 策略组优先使用 `中转优选` / `中转出口` 链式中转（这两个组需在本地 OpenClash 覆写中自行定义），并保留节点组与手动节点兜底；不使用链式的用户可无视前两项。
 *   **其他专属分组**：
@@ -85,6 +90,8 @@
     ```
     [General]
     proxy-test-url = http://www.gstatic.com/generate_204
+    always-real-ip = guzzoni.apple.com, *.guzzoni.apple.com, *.siri.apple.com, dejavu.apple.com, sequoia.apple.com, *.smoot.apple.com, *.push.apple.com
+    skip-proxy = guzzoni.apple.com
 
     [Proxy Group]
     鹿语云 = select, policy-path=https://【鹿语云 Surge 订阅链接】, hidden=true
@@ -95,7 +102,7 @@
     #!include https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
     ```
 
-    其中 `proxy-test-url` 用于和 ini 的测速地址保持一致，可按需修改或删除。
+    其中 `proxy-test-url` 用于和 ini 的测速地址保持一致，可按需修改或删除；`always-real-ip` 与 `skip-proxy` 两行来自 AppleFlow，让 Siri 相关域名拿到真实 IP，如果配置里已有同名项，把域名合并进去即可。
 
 2.  **重载配置**，即可看到 `🚀 节点选择`、`💬 Gemini`、`🇭🇰 香港-鹿语云` 等全部分组；策略组和规则随本仓库更新。
 
@@ -126,6 +133,15 @@
     *   测速地址由 `[General]` 的 `proxy-test-url` 决定（策略组上的 `url=` 参数新版 Surge 已忽略，故未保留），上方示例已设为与 ini 相同的地址。
     *   规则集里少量 `URL-REGEX` / `PROCESS-NAME` 规则（如 `Download.list`、`ProxyMedia.list`）在 Surge 上会生效，而 Clash 通常忽略它们。
     *   自动测速分组关闭了"优选节点变化"通知（`no-alert=true`）；带 REJECT 兜底的分组开启了 `evaluate-before-use=true`，避免首次使用时测试未完成先命中 REJECT。
+*   **Apple 智能与 Siri 的 DNS 设置**：分流规则之外，AppleFlow 还有两项 DNS 类设置（Surge 的 `always-real-ip` / `skip-proxy`，Clash 的 `fake-ip-filter`）。它们不属于分流规则，`luyuyun.ini` 和 `luyuyun.dconf` 都写不进去，需要手动配置：
+    *   **Surge**：两行已包含在上方 Surge 示例的 `[General]` 里。
+    *   **Clash / OpenClash（Fake-IP 模式）**：把下列域名加入 DNS 设置的 Fake-IP 过滤列表（对应 Mihomo 的 `dns.fake-ip-filter`；清单取自 AppleFlow 的 Mihomo 模板）：
+
+        ```
+        guzzoni.apple.com, +.guzzoni.apple.com, +.siri.apple.com, dejavu.apple.com, sequoia.apple.com, +.smoot.apple.com, +.push.apple.com, gspe1-ssl.ls.apple.com, +.issuer.apple.com, +.ropes.apple.com, mask-api.icloud.com, mask.icloud.com, mask-h2.icloud.com, +.app.apple.com, +.apple-relay.apple.com, +.apple-relay.cloudflare.com, +.apple-relay.fastly-edge.com, +.apple-relay.akamaized.net
+        ```
+
+    *   **`✨ 苹果智能` 请选支持 UDP / QUIC 的美国节点**，也不要对 `apple-relay.*` 做 QUIC 拦截，否则相册「高质量消除」等功能会报错。
 
 ## ⚠️ 免责声明
 
@@ -133,4 +149,4 @@
 *   **无服务承诺**：本项目按"原样"提供，**本人不提供任何形式的咨询、售后或技术支持服务**。使用本配置所产生的任何问题或风险，请自行承担。
 
 ---
-*基于 ACL4SSR 规则集制作*
+*基于 ACL4SSR 规则集制作；Apple 智能与中文 Siri 分流规则来自 [AppleFlow](https://github.com/Kianuni/AppleFlow)（MIT）*
