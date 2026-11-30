@@ -56,6 +56,7 @@
 *   **Surge 适配（`surge/luyuyun.dconf`）**：
     *   以 Surge「关联配置 / 分离配置段」的形式提供同一套策略组与分流规则，双机场、地区-机场分组、Emby 隔离、AI 分流等逻辑与 Clash 版一致。
     *   通过两个「资源池」策略组（`鹿语云` / `良心云`）区分机场，不依赖节点名是否含 `|`。
+    *   另提供精简规则模块 `surge/luyuyun-rules.sgmodule`：规则与上面完全一致，但不含策略组（Surge 模块不能定义策略组），靠参数表把各类流量指向你自己的策略组，适合已经有自己配置的人一键安装。
 
 ## 🛠 使用方法
 
@@ -68,11 +69,23 @@
     https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/luyuyun.ini
     ```
 
-    直连访问不了时，可以换用国内镜像（任选其一）。镜像都是第三方服务，并且有缓存 —— 仓库更新后 `ghfast.top` / `ghproxy.net` 约 5 分钟内同步，jsDelivr 最长要 12 小时，所以刚更新的配置请优先用直连：
+    直连访问不了时，可以换用国内镜像，任选其一。镜像都是第三方服务，并且有缓存 —— 仓库更新后 `ghfast.top` / `ghproxy.net` 约 5 分钟内同步，jsDelivr 最长要 12 小时，所以刚更新的配置请优先用直连。
+
+    `ghfast.top`：
 
     ```
     https://ghfast.top/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/luyuyun.ini
+    ```
+
+    `ghproxy.net`：
+
+    ```
     https://ghproxy.net/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/luyuyun.ini
+    ```
+
+    jsDelivr：
+
+    ```
     https://cdn.jsdelivr.net/gh/dongyu23/ACL4SSR-Luyuyun-Liangxin@main/luyuyun.ini
     ```
     
@@ -89,9 +102,14 @@
 
 ### 🍎 Surge 使用方法（关联配置）
 
-> ⚠️ Surge 的「模块」（`.sgmodule`）**不能定义策略组**（模块里的规则只能指向配置中已有的策略组），而这份模板的主体正是 60 多个策略组。
-> 因此 Surge 版不是模块，而是 **关联配置（分离配置段）**：策略组和规则放在 `surge/luyuyun.dconf` 里，由你的 Surge 配置引用；
-> 机场订阅则通过两个「资源池」策略组挂载。
+> ⚠️ **不要直接把 `surge/luyuyun.dconf` 的地址当配置或模块导入。** 它只是一个「配置段」文件，只含 `[Proxy Group]` 和 `[Rule]` 两段、**不含任何节点**：
+> 直接导入成配置，得到的是 63 个全空策略组、规则指向两个不存在策略的配置；当成 `.sgmodule` 模块安装则不会生效（模块不能定义策略组）。
+> 正确做法就是下面两步：建一个自己的配置，用 `#!include` 引用它。
+> （想先跑起来的话，也可以把这个链接用「从 URL 下载**配置**」导入，再在 `[Proxy Group]` 段开头补上下面的两个资源池行；但那样得到的是本地副本，不随仓库更新。）
+> 想要「模块」这种形态的话，用下方 🧩 的 `surge/luyuyun-rules.sgmodule` —— 但它带不了策略组，能力边界见那一节。
+>
+> 背景：Surge 的「模块」（`.sgmodule`）不能定义策略组（模块里的规则只能指向配置中已有的策略组），而这份模板的主体正是 60 多个策略组，
+> 所以 Surge 版以 **关联配置（分离配置段）** 的形式提供：策略组和规则放在 `surge/luyuyun.dconf` 里，由你的 Surge 配置引用；机场订阅通过两个「资源池」策略组挂载。
 
 1.  **新建一个 Surge 配置**，粘贴以下内容，并把两个订阅链接换成自己的（填机场提供的 Surge 订阅即可，完整的 Surge 配置或纯节点列表都可以）：
 
@@ -114,22 +132,109 @@
 
 2.  **重载配置**，即可看到 `🚀 节点选择`、`💬 Gemini`、`🇭🇰 香港-鹿语云` 等全部分组；策略组和规则随本仓库更新。
 
+> 🏷 **导入时看不到名称和描述，是正常的**：Surge 的配置文件没有「名称 / 描述」指令（`#!name=`、`#!desc=` 只是 Surge **模块**的元数据，Loon / Quantumult X 的插件才用这类语法），Surge 不会从配置文件里读名字。
+> Surge 列表里显示的名字来自 URL 或你自己在 Surge 里改的名字 —— 把第 1 步建的那个配置命名为「鹿语云 + 良心云」之类即可；`luyuyun.dconf` 的名字不会出现在界面上，它的内容以策略组和规则的形式并入你的配置。
+
 > 💡 **版本要求**：上例把订阅行和 `#!include` 写在同一段，需要 **iOS 5.22 / Mac 6.9 及以上**；其中 `#!include` 直接引用 URL，手册标注的是 **Mac 6.0 及以上**。
 > iOS 上如果无法直接引用 URL，改为引用本地文件：把 `surge/luyuyun.dconf` 的内容保存为配置目录下的同名文件，再把上面两处 `#!include` 改成 `#!include luyuyun.dconf`。
 > 更早的版本不用 `#!include`：直接把 `luyuyun.dconf` 的全文粘进配置，并在 `[Proxy Group]` 段开头补上那两行资源池（更新规则需重新粘贴）。
 
-> 🌐 **国内镜像**：`#!include` 的地址访问不了时，把上面两处同时换成下面任意一个（缓存情况同上；jsDelivr 的 `cdn` 也可以换成 `fastly` 或 `gcore`）：
->
-> ```
-> https://ghfast.top/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
-> https://ghproxy.net/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
-> https://cdn.jsdelivr.net/gh/dongyu23/ACL4SSR-Luyuyun-Liangxin@main/surge/luyuyun.dconf
-> ```
+> 🔒 **导入或重载时弹「TLS 错误 / 安全链接失败」**：这是当前网络到 `raw.githubusercontent.com` 的 TLS 握手被重置（国内网络常见；服务端证书与文件内容我这边实测均正常）。把上面两处 `#!include` 的地址换成下面的国内镜像即可，两处要同时换；五个镜像都失败时，用下面 💡 里的本地文件方式，完全不走网络。
+
+> 🌐 **国内镜像**：`#!include` 的地址访问不了时，把上面两处同时换成下面任意一个（缓存情况同上；jsDelivr 的 `cdn` 也可以换成 `fastly` 或 `gcore`）。
+
+`ghfast.top`：
+
+```
+https://ghfast.top/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
+```
+
+`ghproxy.net`：
+
+```
+https://ghproxy.net/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
+```
+
+jsDelivr：
+
+```
+https://cdn.jsdelivr.net/gh/dongyu23/ACL4SSR-Luyuyun-Liangxin@main/surge/luyuyun.dconf
+```
+
+`gh-proxy.com`（缓存滞后较明显，仓库更新后约 10 分钟才同步）：
+
+```
+https://gh-proxy.com/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
+```
+
+`gh.ddlc.top`（偶发限流，连不上就换上面几个）：
+
+```
+https://gh.ddlc.top/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun.dconf
+```
+
+#### 🧩 只想把规则带进自己已有的配置？用精简规则模块（`.sgmodule`）
+
+如果你的 Surge 配置里已经有策略组（机场托管配置通常都有），不想再搭资源池，可以改装这个模块：**它有名称和描述**，在「模块」页从 URL 一键安装。
+
+> ⚠️ **能力边界（重要）**：Surge 模块**不能定义策略组**（手册原文：Modules cannot adjust the content of `[Proxy]` and `[Proxy Group]` sections），所以它**不带**全功能版的 63 个策略组 —— 「地区 × 机场」自动选优、Emby 隔离、双机场资源池、自动测速选优全都没有。
+> 规则本身与全功能版**完全一致**（同一批 106 条，逐条核对过），区别只在每条规则走哪个策略：模块用参数表，`luyuyun.dconf` 用 63 个策略组。
+
+不需要配置的部分（按 ini 各分组的默认成员写死）：
+
+*   `DIRECT`：Siri 语音网关、苹果服务、全球直连、国内媒体、哔哩哔哩、微软、谷歌FCM、游戏平台、网易音乐、Emby；
+*   `REJECT`：广告拦截、应用净化、节点测速；
+*   AppleFlow 的 Siri DNS 设置（`always-real-ip` / `skip-proxy`）用 `%APPEND%` **追加**进你的 `[General]`，不覆盖你已有的值。
+
+安装（模块页 → 从 URL 安装模块）：
+
+```
+https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun-rules.sgmodule
+```
+
+`ghfast.top`：
+
+```
+https://ghfast.top/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun-rules.sgmodule
+```
+
+`ghproxy.net`：
+
+```
+https://ghproxy.net/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun-rules.sgmodule
+```
+
+jsDelivr：
+
+```
+https://cdn.jsdelivr.net/gh/dongyu23/ACL4SSR-Luyuyun-Liangxin@main/surge/luyuyun-rules.sgmodule
+```
+
+`gh-proxy.com`（缓存滞后较明显，仓库更新后约 10 分钟才同步）：
+
+```
+https://gh-proxy.com/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun-rules.sgmodule
+```
+
+`gh.ddlc.top`（偶发限流，连不上就换上面几个）：
+
+```
+https://gh.ddlc.top/https://raw.githubusercontent.com/dongyu23/ACL4SSR-Luyuyun-Liangxin/main/surge/luyuyun-rules.sgmodule
+```
+
+启用时会弹出参数表，共 12 项，每项填**你自己配置里对应的策略组名**：
+
+*   默认值就是全功能版的组名；你的配置里没有这些组时，Surge 会报「未知策略」—— 把该项换成你自己的组即可；
+*   某个类别不需要代理就填 `DIRECT`；
+*   多个类别可以填同一个组（例如 OpenAI / Claude / Gemini / Trae 都指向你的 `AI专线`）。
+
+> 与 `luyuyun.dconf` **二选一，不要同时启用**，否则同一批规则会重复一遍。
 
 ## 📂 文件说明
 
 *   `luyuyun.ini`: 核心配置文件，包含规则集（Rulesets）定义和代理组（Proxy Groups）策略。
 *   `surge/luyuyun.dconf`: Surge 适配版，包含与 ini 对应的 `[Proxy Group]` 和 `[Rule]` 两个分离配置段，需在 Surge 配置中通过 `#!include` 引用（见上方「Surge 使用方法」）。
+*   `surge/luyuyun-rules.sgmodule`: Surge 精简规则模块，规则与 `luyuyun.dconf` 完全一致但不含策略组，靠参数表指定走向，适合已经有自己策略组的配置一键安装（见上方「🧩 精简规则模块」）。
 
 ## 📝 注意事项
 

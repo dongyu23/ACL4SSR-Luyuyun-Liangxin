@@ -1,0 +1,141 @@
+#!name=ACL4SSR-Luyuyun · 规则模块
+#!desc=把 luyuyun.ini 的 106 条分流规则带进你自己的 Surge 配置：Siri 与苹果服务强制直连、Apple Intelligence、OpenAI / Claude / Gemini / Trae、Telegram、GitHub、油管 / 奈飞 / 迪士尼 / TikTok 等按类别分流，并自动注入 AppleFlow 的 Siri DNS 设置（always-real-ip / skip-proxy）。注意：Surge 模块不能定义策略组，所以本模块不含全功能版的 63 个策略组（地区×机场自动选优、Emby 隔离、双机场资源池）；需要完整功能请改用 surge/luyuyun.dconf。启用后请在参数表中把每一项换成你自己配置里对应的策略组。
+#!arguments=proxy:🚀 节点选择,openai:💬 OpenAI,claude:💬 Claude,gemini:💬 Gemini,trae:🤖 Trae智能,apple_ai:✨ 苹果智能,github:🐙 GitHub,telegram:📲 电报消息,youtube:📹 油管视频,netflix:🎥 奈飞视频,disney:🎥 迪士尼,tiktok:📹 TikTok
+#!arguments-desc=每一项填你自己配置里对应的策略组名。默认值就是全功能版 surge/luyuyun.dconf 的组名，你的配置里没有这些组时会报“未知策略”，换成自己的组即可；某个类别不需要代理就填 DIRECT。
+#
+# 本文件由 luyuyun.ini 机械生成，规则与 surge/luyuyun.dconf 完全一致（同一批 106 条），
+# 区别只在策略走向：模块用参数槽，dconf 用 63 个策略组。两者二选一，不要同时启用。
+#
+# 不需要参数的类别按 ini 的默认成员写死：DIRECT（全球直连、国内媒体、哔哩哔哩、微软、
+# 苹果服务、谷歌FCM、游戏平台、网易音乐、Emby）与 REJECT（广告拦截、应用净化、节点测速）。
+#
+# Apple 智能与中文 Siri 相关规则来自 AppleFlow（MIT），详见 README。
+
+[General]
+always-real-ip = %APPEND% guzzoni.apple.com, *.guzzoni.apple.com, *.siri.apple.com, dejavu.apple.com, sequoia.apple.com, *.smoot.apple.com, *.push.apple.com
+skip-proxy = %APPEND% guzzoni.apple.com
+
+[Rule]
+DOMAIN,speed.cloudflare.com,REJECT
+DOMAIN-SUFFIX,trae.ai,{{{trae}}}
+DOMAIN-SUFFIX,tv.luyuyun.com,DIRECT
+DOMAIN-KEYWORD,emby,DIRECT
+DOMAIN-SUFFIX,stream-1.sadchicktv.com,DIRECT
+# --- Apple 智能与中文 Siri 分流（源自 Kianuni/AppleFlow 的 AppleFlow-Full 模块 v1.0.1，MIT）---
+# 原模块把所有代理规则指向同一个策略组，这里按本项目的分组习惯拆开：
+#   Siri 语音网关 → 强制 DIRECT，不跟随「🍎 苹果服务」（走海外代理会导致中文 Siri 报错）
+#   Apple Intelligence / PCC → 「✨ 苹果智能」（默认美国节点，需支持 UDP / QUIC）
+#   ChatGPT / Google AI → 并入对应的 💬 分组
+# 原模块的 4 个 Claude 域名、oaistatic.com、oaiusercontent.com 与下方 AI 规则完全相同，不再重复。
+# 另有两项 DNS 类设置（Surge 的 always-real-ip / Clash 的 fake-ip-filter）无法写进本文件，见 README「注意事项」。
+# 1. 中文 Siri 与普通话「询问来电原因」核心语音网关（必须直连）
+DOMAIN-SUFFIX,guzzoni.apple.com,DIRECT
+DOMAIN-SUFFIX,siri.apple.com,DIRECT
+DOMAIN,dejavu.apple.com,DIRECT
+DOMAIN,sequoia.apple.com,DIRECT
+DOMAIN-SUFFIX,smoot.apple.com,DIRECT
+# 2. Apple Intelligence 区域准入与 PCC 隐私云计算（须排在 Apple.list 之前，否则会被整组截走直连）
+DOMAIN,gspe1-ssl.ls.apple.com,{{{apple_ai}}}
+DOMAIN-SUFFIX,issuer.apple.com,{{{apple_ai}}}
+DOMAIN-SUFFIX,ropes.apple.com,{{{apple_ai}}}
+DOMAIN,mask-api.icloud.com,{{{apple_ai}}}
+DOMAIN,mask.icloud.com,{{{apple_ai}}}
+DOMAIN,mask-h2.icloud.com,{{{apple_ai}}}
+DOMAIN,ss-cleanup-proxy-prod.us-east-1m.app.apple.com,{{{apple_ai}}}
+DOMAIN-SUFFIX,app.apple.com,{{{apple_ai}}}
+DOMAIN-SUFFIX,apple-relay.apple.com,{{{apple_ai}}}
+DOMAIN-SUFFIX,apple-relay.cloudflare.com,{{{apple_ai}}}
+DOMAIN-SUFFIX,apple-relay.fastly-edge.com,{{{apple_ai}}}
+DOMAIN-SUFFIX,apple-relay.akamaized.net,{{{apple_ai}}}
+DOMAIN-SUFFIX,cp4.cloudflare.com,{{{apple_ai}}}
+# 3. Siri ChatGPT 扩展与视觉智能 Google 识图（归入对应的 AI 分组）
+DOMAIN-SUFFIX,openai.com,{{{openai}}}
+DOMAIN-SUFFIX,chatgpt.com,{{{openai}}}
+DOMAIN-SUFFIX,chat.com,{{{openai}}}
+DOMAIN-SUFFIX,sora.com,{{{openai}}}
+DOMAIN-SUFFIX,oaistatsig.com,{{{openai}}}
+DOMAIN-SUFFIX,openai.com.cdn.cloudflare.net,{{{openai}}}
+DOMAIN,openai-api.arkoselabs.com,{{{openai}}}
+DOMAIN-SUFFIX,chatgpt.livekit.cloud,{{{openai}}}
+DOMAIN-SUFFIX,host.livekit.cloud,{{{openai}}}
+DOMAIN-SUFFIX,turn.livekit.cloud,{{{openai}}}
+DOMAIN,lens.google.com,{{{gemini}}}
+DOMAIN-SUFFIX,gemini.google.com,{{{gemini}}}
+DOMAIN,gemini.gstatic.com,{{{gemini}}}
+DOMAIN,generativelanguage.googleapis.com,{{{gemini}}}
+DOMAIN,proactivebackend-pa.googleapis.com,{{{gemini}}}
+DOMAIN,robinfrontend-pa.googleapis.com,{{{gemini}}}
+DOMAIN,aistudio.google.com,{{{gemini}}}
+DOMAIN,alkalimakersuite-pa.clients6.google.com,{{{gemini}}}
+DOMAIN-SUFFIX,deepmind.google,{{{gemini}}}
+# --- AI 平台拆分规则 ---
+# Gemini 网页对话走 geminiweb-pa 的 WebChannel 长连接, Gemini.list(blackmatrix7 2025-06)没收录;
+# signaler-pa 是它的推送通道, waa-pa 是 BotGuard 校验。三者须与页面同出口, 否则掉进 GFWlist
+# 兜底换了 IP, 发消息直接"出了点问题"(2026-10-17 实测)
+DOMAIN,geminiweb-pa.clients6.google.com,{{{gemini}}}
+DOMAIN,signaler-pa.clients6.google.com,{{{gemini}}}
+DOMAIN,waa-pa.clients6.google.com,{{{gemini}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Gemini.list,{{{gemini}}}
+DOMAIN-SUFFIX,codex.openai.com,{{{openai}}}
+DOMAIN-SUFFIX,oaistatic.com,{{{openai}}}
+DOMAIN-SUFFIX,oaiusercontent.com,{{{openai}}}
+DOMAIN-SUFFIX,claude.ai,{{{claude}}}
+DOMAIN-SUFFIX,claude.com,{{{claude}}}
+DOMAIN-SUFFIX,anthropic.com,{{{claude}}}
+DOMAIN-SUFFIX,claudeusercontent.com,{{{claude}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/OpenAi.list,{{{openai}}}
+# --- GitHub 专用规则 ---
+DOMAIN,github.com,{{{github}}}
+DOMAIN-SUFFIX,github.com,{{{github}}}
+DOMAIN-SUFFIX,githubusercontent.com,{{{github}}}
+DOMAIN-SUFFIX,githubassets.com,{{{github}}}
+DOMAIN-SUFFIX,github.io,{{{github}}}
+DOMAIN-SUFFIX,githubapp.com,{{{github}}}
+DOMAIN-SUFFIX,github.dev,{{{github}}}
+DOMAIN-SUFFIX,github.blog,{{{github}}}
+DOMAIN-SUFFIX,githubstatus.com,{{{github}}}
+DOMAIN-SUFFIX,ghcr.io,{{{github}}}
+# --- IP 检测规则 ---
+DOMAIN-SUFFIX,ipinfo.io,{{{proxy}}}
+DOMAIN-SUFFIX,ip.sb,{{{proxy}}}
+DOMAIN-SUFFIX,ipify.org,{{{proxy}}}
+DOMAIN-SUFFIX,ping0.cc,{{{proxy}}}
+DOMAIN-SUFFIX,scamalytics.com,{{{proxy}}}
+DOMAIN-SUFFIX,ipqualityscore.com,{{{proxy}}}
+DOMAIN-SUFFIX,browserleaks.com,{{{proxy}}}
+DOMAIN-SUFFIX,ipleak.net,{{{proxy}}}
+DOMAIN-SUFFIX,whoer.net,{{{proxy}}}
+# --- 标准规则集 ---
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/LocalAreaNetwork.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list,REJECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list,REJECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/GoogleFCM.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Bing.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/OneDrive.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Microsoft.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Apple.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/PikPak/PikPak.list,{{{proxy}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Telegram.list,{{{telegram}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/NetEaseMusic.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Epic.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Origin.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Sony.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Steam.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Nintendo.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/TikTok.list,{{{tiktok}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/YouTube.list,{{{youtube}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Netflix.list,{{{netflix}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/DisneyPlus.list,{{{disney}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/BilibiliHMT.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Bilibili.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaMedia.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyMedia.list,{{{proxy}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyGFWlist.list,{{{proxy}}}
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaCompanyIp.list,DIRECT
+RULE-SET,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Download.list,DIRECT
+GEOIP,CN,DIRECT
+FINAL,{{{proxy}}}
